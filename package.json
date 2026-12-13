@@ -1,0 +1,21 @@
+{
+  "name": "node-js-tcp-chat-app",
+  "version": "1.0.0",
+  "description": "Terminal chat over raw TCP built with Node.js (net + readline) and TypeScript",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "server": "tsx src/server.ts",
+    "client": "tsx src/client.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "start:server": "node dist/server.js",
+    "start:client": "node dist/client.js"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  }
+}
