@@ -36,7 +36,7 @@ socket.on(
     if (myId === undefined && line.startsWith(WELCOME_PREFIX)) {
       myId = line.slice(WELCOME_PREFIX.length);
       rl.setPrompt(`you (#${myId}) > `);
-      show(`You joined the chat as user ${myId}. Type a message and press Enter.`);
+      show(`You joined the chat as user ${myId}. Type a message and press Enter, /quit to leave.`);
       return;
     }
 
@@ -47,21 +47,37 @@ socket.on(
 rl.on("line", (input) => {
   const message = input.trim();
 
-  if (message !== "" && myId !== undefined) {
+  if (message === "/quit") {
+    rl.close();
+    return;
+  }
+
+  if (message !== "" && myId !== undefined && socket.writable) {
     socket.write(`${message}\n`);
   }
 
   rl.prompt();
 });
 
-// Closing the terminal input (Ctrl+C / Ctrl+D) ends the connection,
+// Closing the terminal input (/quit, Ctrl+C, Ctrl+D) ends the connection,
 // and a closed connection ends the program.
 rl.on("SIGINT", () => rl.close());
 rl.on("close", () => {
   inputClosed = true;
   socket.end();
 });
+
+socket.on("error", (error: NodeJS.ErrnoException) => {
+  if (error.code === "ECONNREFUSED") {
+    show(`Can't connect to ${HOST}:${PORT}. Is the server running? (npm run server)`);
+  } else {
+    show(`Connection error: ${error.message}`);
+  }
+  process.exitCode = 1;
+  // "close" is emitted right after "error", so cleanup happens there.
+});
+
 socket.on("close", () => {
-  show("Disconnected from the server.");
+  if (myId !== undefined) show("Disconnected from the server.");
   rl.close();
 });

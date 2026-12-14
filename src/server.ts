@@ -38,7 +38,8 @@ const server = createServer((socket) => {
   );
 
   socket.on("close", () => {
-    // "close" can only fire once per socket, but delete() keeps us safe anyway.
+    // delete() returns false if the user is already gone
+    // (for example, after the server shutdown cleared the map).
     if (!users.delete(id)) return;
 
     console.log(`[-] user ${id} disconnected`);
@@ -52,6 +53,32 @@ const server = createServer((socket) => {
   });
 });
 
+server.on("error", (error: NodeJS.ErrnoException) => {
+  if (error.code === "EADDRINUSE") {
+    console.error(`Port ${PORT} is already in use. Stop the other process or set CHAT_PORT.`);
+  } else {
+    console.error(`Server error: ${error.message}`);
+  }
+  process.exit(1);
+});
+
 server.listen(PORT, HOST, () => {
   console.log(`Chat server is listening on ${HOST}:${PORT}`);
+  console.log("Press Ctrl+C to stop it.");
+});
+
+// Ctrl+C: warn everybody, close all connections, then stop listening.
+process.once("SIGINT", () => {
+  console.log("\nShutting down...");
+  broadcast("* The server is shutting down. Bye!");
+
+  for (const socket of users.values()) socket.end();
+  users.clear();
+
+  server.close(() => {
+    console.log("Server stopped.");
+  });
+
+  // Don't wait forever for clients that don't hang up.
+  setTimeout(() => process.exit(0), 2000).unref();
 });
