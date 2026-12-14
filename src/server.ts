@@ -1,5 +1,5 @@
 import { createServer, type Socket } from "node:net";
-import { HOST, PORT, WELCOME_PREFIX } from "./shared.js";
+import { createLineSplitter, HOST, PORT, WELCOME_PREFIX } from "./shared.js";
 
 /** Connected users: id -> socket. */
 const users = new Map<number, Socket>();
@@ -23,6 +23,19 @@ const server = createServer((socket) => {
   socket.write(`${WELCOME_PREFIX}${id}\n`);
   broadcast(`* User ${id} joined the chat (online: ${users.size + 1})`);
   users.set(id, socket);
+
+  // Every line a client sends is one chat message.
+  // The sender already sees what it typed, so it gets nothing back.
+  socket.on(
+    "data",
+    createLineSplitter((line) => {
+      const message = line.trim();
+      if (message === "") return;
+
+      console.log(`[msg] user ${id}: ${message}`);
+      broadcast(`User ${id}: ${message}`, id);
+    }),
+  );
 
   socket.on("close", () => {
     // "close" can only fire once per socket, but delete() keeps us safe anyway.
